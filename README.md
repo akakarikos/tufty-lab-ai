@@ -29,8 +29,9 @@ There are no agent results yet. This page will show accuracy and cost for each d
 |---|---|---|
 | Z | Rules only, no AI | The reference: already close to perfect on the basic game |
 | A | Single agent calling tools step by step | The agent baseline |
-| B | Plan all tool calls, then run them | Whether fewer model calls keep the quality |
-| C | Competing agents, best answer picked | Which answers people prefer |
+| A+ | The same agent with a bigger thinking budget | Whether extra agents beat spending the same on one |
+| B | Plan the guesses up front, then play them | Whether fewer model calls keep the quality |
+| C | Competing agents, best answer picked | Whether choosing between answers beats one answer |
 | D | Draft, challenge, revise | Whether a second opinion is worth its cost |
 | E | Router: rules for clear cases, an agent for the rest | Cost and speed against accuracy |
 | F | Small local model on the laptop | When a small model is good enough |

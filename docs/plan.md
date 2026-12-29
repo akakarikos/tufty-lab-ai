@@ -37,7 +37,8 @@ Written before any AI run, to be checked against the results:
 
 - B does clearly worse than A: guesses planned before seeing the clues can't use them.
 - D cuts ignored clues, but the checking tool in version 2 does the same for less money.
-- E matches the rules player on version 1 at no model cost, which says more about the task than the design.
+- A+ matches C and D for the same money on version 1.
+- E is the best value on versions 3 and 4.
 - F often ignores clues on version 1 and gains the most from the checking tool.
 
 ### Other tasks
@@ -46,17 +47,39 @@ Weather stays as the Wi-Fi and display test. Card triage and the portfolio expla
 
 ## Agent designs (layer 1)
 
-| | Design | How it works | Tests |
-|---|---|---|---|
-| A | Single agent | One loop; the model calls tools step by step | The baseline |
-| B | Plan, then run | The model plans all tool calls at once, the badge runs them, one last call writes the result | Fewer calls: cheaper and faster, at what quality? |
-| C | Competing agents | Two agents (different prompts or models) answer; buttons A/B or a judge picks | Preference |
-| D | Challenger | One agent drafts, a challenger checks each claim against the tool results, the first revises (capped rounds) | Does a second opinion catch mistakes, and is it worth the cost? |
-| E | Router | Clear cases go to rules in code or a specialised agent, only unclear ones to the general agent | Cost and speed against accuracy |
-| F | Small local model | Same loop as A, but the badge calls a small language model (for example Gemma) running on the laptop instead of Claude | When is a small local model good enough? Cost, speed and accuracy against A |
-| (Z) | Rules only | No AI: the current weather baseline | The floor every design must beat |
+Each design is a different way of choosing the next guess. The game, the prompt describing it and the model stay the same.
+
+| | Pattern | In Code breaker | Model calls | Question it answers |
+|---|---|---|---|---|
+| Z | Rules, no AI | Any code that fits every clue | 0 | Is AI needed at all? |
+| A | Single agent loop | Sees all clues, makes one guess, gets a clue, repeats | 1 per guess | The AI baseline |
+| A+ | Single agent, more thinking | A, with a thinking budget that costs about as much as C or D | 1 per guess | Do extra agents beat spending the same on one? |
+| B | Plan, then run | Plans 5 guesses before any clue, plays them all, then makes one final guess from the 5 clues | 2 per game | How much quality do fewer calls cost? |
+| C | Competing agents | Two agents each propose a guess without seeing the other's; a third call picks when they differ | 2 to 3 per guess | Does choosing between answers beat one answer? |
+| D | Challenger | One agent proposes, a second checks the guess against each clue, the first revises at most once | 2 to 3 per guess | Does a second opinion catch mistakes? |
+| E | Router | Rules in code while the clues are consistent and the rules known; the agent takes over when no code fits the clues or the twist is unknown | 0 or 1 per guess | Can AI be kept for the hard cases only? |
+| F | Small local model | A, with a small model on the laptop | 1 per guess | When is a small model good enough? |
+
+On version 1 no design gets help from code in judging a guess. Code that checks guesses arrives in version 2 as a tool, so its effect can be measured by itself.
+
+| Version | Designs | Why |
+|---|---|---|
+| 1 Basic | Z, A, A+, B, C, D, F | E would only be Z |
+| 2 Checking tool | A, D, F | Does a tool replace the challenger, or rescue a small model? |
+| 3 Unreliable clues | Z (updated), A, E, and the better of C and D | Where rules start to struggle |
+| 4 Twist in words | Z (updated), A, E, and the better of C and D | Where reading matters |
 
 Optional: design A run on a server instead of the badge, to compare on-device with cloud.
+
+### How a design is judged
+
+1. **Main score:** average guesses per game, with a loss counted as 9.
+2. **Why it scored that way:** share of guesses that ignored a clue.
+3. **What it cost:** model calls, tokens, euros and seconds per game.
+
+Every design is compared with A on the same hidden codes, game by game, and the difference is reported with a 95% interval. A design is worth using only if it beats A by more than chance and A+ doesn't do as well for the same money. If the interval includes zero, the result is "no difference found", not a win.
+
+Build order: A, A+, B, D, C, F, then E with version 3.
 
 ### The agent loop on the badge
 
@@ -88,7 +111,7 @@ Safeguards, shared by every design (in `shared/`, not inside designs):
 ## Fair comparison
 
 - Every design plays the same list of hidden codes, so no recording is needed.
-- Same tools, same goal text, same model where the design allows, temperature 0.
+- Same tools, same goal text, same model except in F. Model settings are fixed and recorded with every run.
 - At least 50 games per design and version on a laptop (cheap and fast), then a smaller set on the real badge for battery and real-world speed. 20 games can't reliably separate 80% from 90%.
 - Tracing before evals: build the telemetry right after design A, before the other designs.
 
