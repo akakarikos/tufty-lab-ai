@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" role="img" aria-labelledby="t d" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">tufty-lab architecture landscape</title>
+<desc id="d">Data sources feed the Tufty 2350 badge, which runs the app, the agent loop and its safeguards. The loop calls Claude or a small local model. A measurement layer records, replays, checks and compares runs. Only the Open-Meteo weather app, its rules and the laptop tests are built; everything else is planned.</desc>
+<defs>
+<marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb454"/></marker>
+<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fa6cc"/></marker>
+<style>
+.b{fill:#3a2b17;stroke:#ffb454;stroke-width:2}
+.p{fill:#17233b;stroke:#7088b0;stroke-width:1.5;stroke-dasharray:6 5}
+.h{fill:#f4f7fc;font-size:17px;font-weight:600}
+.s{fill:#b9c7de;font-size:14px}
+.l{fill:#8fa6cc;font-size:14px;font-weight:600}
+.fs{stroke:#ffb454;stroke-width:2.5;fill:none;marker-end:url(#as)}
+.fp{stroke:#8fa6cc;stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#ap)}
+.both{marker-start:url(#ap)}
+</style>
+</defs>
+<rect width="1280" height="740" rx="18" fill="#0d1526"/>
+<text x="40" y="66" fill="#fff" font-size="42" font-weight="700">tufty-lab</text>
+<text x="40" y="98" fill="#b9c7de" font-size="19">Same tasks, same badge, different agent architectures, measured the same way</text>
+<rect class="b" x="1010" y="42" width="30" height="20" rx="5"/><text class="s" x="1050" y="57">Built</text>
+<rect class="p" x="1110" y="42" width="30" height="20" rx="5"/><text class="s" x="1150" y="57">Planned</text>
+
+<text class="l" x="40" y="146">Data sources</text>
+<rect class="b" x="40" y="162" width="230" height="84" rx="10"/><text class="h" x="58" y="198">Open-Meteo</text><text class="s" x="58" y="222">Athens forecast</text>
+<rect class="p" x="40" y="280" width="230" height="84" rx="10"/><text class="h" x="58" y="316">Card transactions</text><text class="s" x="58" y="340">Synthetic, known answers</text>
+<rect class="p" x="40" y="398" width="230" height="84" rx="10"/><text class="h" x="58" y="434">Market prices</text><text class="s" x="58" y="458">Public data only</text>
+
+<text class="l" x="340" y="146">On the badge: Tufty 2350, MicroPython, 520 KB SRAM</text>
+<rect x="340" y="162" width="570" height="350" rx="24" fill="#131f36" stroke="#4a6190" stroke-width="2"/>
+<rect x="364" y="194" width="224" height="180" rx="12" fill="#050912" stroke="#4a6190"/>
+<rect x="374" y="204" width="204" height="160" rx="4" fill="#0a1a5c"/>
+<g fill="#ffa726"><text x="388" y="234" font-size="18">Athens</text><text x="388" y="266" font-size="22" font-weight="600">14 C  Cloudy</text><text x="388" y="294" font-size="15">High 16  Low 9</text><text x="388" y="322" font-size="15">No rain expected</text><text x="388" y="350" font-size="13">A: refresh</text></g>
+<g fill="#24365a" stroke="#7088b0"><circle cx="396" cy="404" r="13"/><circle cx="436" cy="404" r="13"/><circle cx="476" cy="404" r="13"/><circle cx="516" cy="404" r="13"/><circle cx="556" cy="404" r="13"/></g>
+<g fill="#d5e0f2" font-size="13" text-anchor="middle"><text x="396" y="409">A</text><text x="436" y="409">B</text><text x="476" y="409">C</text><text x="516" y="409">▲</text><text x="556" y="409">▼</text></g>
+<text class="s" x="476" y="450" text-anchor="middle">Screen, buttons, Wi-Fi</text>
+<text class="s" x="476" y="472" text-anchor="middle">Example values shown</text>
+<rect class="b" x="616" y="186" width="270" height="66" rx="10"/><text class="h" x="632" y="214">Weather app</text><text class="s" x="632" y="237">Non-blocking state machine</text>
+<rect class="b" x="616" y="264" width="270" height="66" rx="10"/><text class="h" x="632" y="292">Z: rules only</text><text class="s" x="632" y="315">Pure logic, no AI, the floor to beat</text>
+<rect class="p" x="616" y="342" width="270" height="72" rx="10"/><text class="h" x="632" y="371">Agent loop, designs A to F</text><text class="s" x="632" y="396">Badge runs tools, model decides</text>
+<rect class="p" x="616" y="426" width="270" height="66" rx="10"/><text class="h" x="632" y="454">Shared safeguards</text><text class="s" x="632" y="477">Round limit, tool list, rules fallback</text>
+
+<text class="l" x="1000" y="146">Models</text>
+<rect class="p" x="1000" y="262" width="240" height="84" rx="10"/><text class="h" x="1018" y="298">Claude</text><text class="s" x="1018" y="322">Anthropic Messages API</text>
+<rect class="p" x="1000" y="398" width="240" height="84" rx="10"/><text class="h" x="1018" y="434">Small local model</text><text class="s" x="1018" y="458">Design F, on the laptop</text>
+
+<path class="fs" d="M272 204H336"/><path class="fp" d="M272 322H336"/><path class="fp" d="M272 440H336"/>
+<path class="fp both" d="M890 366H945V304H996"/><path class="fp both" d="M890 392H945V440H996"/>
+
+<text class="l" x="40" y="566">Measurement, on the laptop</text>
+<rect class="b" x="40" y="584" width="220" height="100" rx="10"/><text class="h" x="58" y="622">Logic tests</text><text class="s" x="58" y="648">pytest, no badge needed</text>
+<rect class="p" x="340" y="584" width="200" height="100" rx="10"/><text class="h" x="358" y="622">Telemetry</text><text class="s" x="358" y="648">One JSON line per run</text>
+<rect class="p" x="573" y="584" width="200" height="100" rx="10"/><text class="h" x="591" y="622">Record and replay</text><text class="s" x="591" y="648">Same inputs, all designs</text>
+<rect class="p" x="806" y="584" width="200" height="100" rx="10"/><text class="h" x="824" y="622">Evaluation</text><text class="s" x="824" y="648">Code checks, AI judge</text>
+<rect class="p" x="1039" y="584" width="201" height="100" rx="10"/><text class="h" x="1057" y="622">Dashboard</text><text class="s" x="1057" y="648">Cost, speed, accuracy</text>
+<path class="fp" d="M440 514V580"/><path class="fp" d="M542 634H569"/><path class="fp" d="M775 634H802"/><path class="fp" d="M1008 634H1035"/>
+</svg>
