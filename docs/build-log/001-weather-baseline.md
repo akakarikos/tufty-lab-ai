@@ -29,7 +29,8 @@
 - The `sys.path.append("/apps/weather")` workaround is unconfirmed on BadgeOS.
 - The `fetch` usage (`if request:` to pump the download) follows one of two forms in the docs; confirm on the badge.
 - `screen`, `badge`, `wifi`, `fetch`, `color`, `font`, `BUTTON_A` are assumed to be available without imports, as in the docs' examples.
-- No icon yet: the app needs a 24×24 `icon.png` to appear in the menu.
+- No icon yet. The firmware source shows it's optional: the menu has a default one.
+- Found on 29 December in the firmware source: the screen starts at 160×120 and the app never calls `badge.mode(HIRES)`, so most of its text would be off screen. Not fixed yet.
 
 ## On the real badge
 

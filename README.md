@@ -1,10 +1,12 @@
 ![Architecture landscape: data sources feed the Tufty 2350 badge, which runs the app and agent loop, calls Claude or a small local model, and sends runs to a measurement layer. Only the weather app, its rules and the laptop tests are built so far.](docs/images/architecture.svg)
 
+*This diagram shows the first plan, with three tasks. Code breaker has since replaced them and is not drawn yet.*
+
 # tufty-lab
 
-**Which AI agent architecture works best, and does the answer depend on how measurable the task is?**
+**Which AI agent architecture works best, and what does it cost?**
 
-tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.com/products/tufty-2350), a badge with a 320×240 screen, five front buttons and 520 KB of SRAM. The same tasks will run through several agent designs, with the same tools, inputs and measurements, and the results will be published here.
+tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.com/products/tufty-2350), a badge with a 320×240 screen, five front buttons and 520 KB of SRAM. Several agent designs will play the same game, Code breaker, with the same tools, hidden codes and measurements, and the results will be published here.
 
 [Experiment plan](docs/plan.md) · [Decisions](docs/adr/) · [Build log](docs/build-log/) · [References](docs/references.md)
 
@@ -13,18 +15,19 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | Step | State |
 |---|---|
 | Weather app, rules only (Z) | Built, 4 logic tests passing on a laptop |
+| Code breaker game, playable by a person or by rules | Built, tested on a laptop with a fake badge |
 | First run on the real badge | Next, waiting for the kit |
 | Challenger review of the baseline | Planned |
-| Telemetry, record and replay | Planned |
+| Telemetry | Planned |
 | Agent designs A to F | Planned |
 
-There are no agent results yet. This page will show accuracy and cost for each design and task once there are.
+There are no agent results yet. This page will show accuracy and cost for each design once there are.
 
 ## The designs
 
 | | Design | What it tests |
 |---|---|---|
-| Z | Rules only, no AI | The floor every agent has to beat |
+| Z | Rules only, no AI | The reference: already close to perfect on the basic game |
 | A | Single agent calling tools step by step | The agent baseline |
 | B | Plan all tool calls, then run them | Whether fewer model calls keep the quality |
 | C | Competing agents, best answer picked | Which answers people prefer |
@@ -32,13 +35,20 @@ There are no agent results yet. This page will show accuracy and cost for each d
 | E | Router: rules for clear cases, an agent for the rest | Cost and speed against accuracy |
 | F | Small local model on the laptop | When a small model is good enough |
 
-## The tasks
+## The task
 
-| Task | What the badge does | How it's scored |
-|---|---|---|
-| Weather brief | Shows the forecast and one line of advice | Mostly opinion: code checks, an AI judge and button votes |
-| Card transaction triage | Approves, reviews or blocks synthetic transactions | Exact: the fraud cases are known |
-| Portfolio explainer | Explains why two funds moved today | Mixed: numbers checked in code, the explanation by a judge |
+![Code breaker screens, drawn on a laptop: title, a game in progress, and a finished game played by the rules](docs/images/codebreaker-preview.png)
+
+*Drawn on a laptop with the badge's own font. Photos will follow when the kit arrives.*
+
+Find a hidden code of 4 colours out of 6 in at most 8 guesses. Code can score every game and every guess exactly, and the best possible play is known. [ADR 002](docs/adr/002-one-game-as-main-task.md) explains why one game replaced the three tasks planned at first.
+
+| No-AI player | Won in 8 | Average guesses | Worst |
+|---|---|---|---|
+| Rules: any code that fits the clues | 100% | 4.64 | 7 |
+| Minimax, the best known worst case | 100% | 4.48 | 5 |
+
+Rules nearly solve the basic game, so AI has to earn its place on harder versions: unreliable clues, and twists explained in words. See the [plan](docs/plan.md).
 
 ## Architecture choices
 
@@ -47,7 +57,7 @@ The separation of logic and hardware is in place. The other three are design dec
 - **The agent loop will run on the badge.** The model only decides the next step. The badge holds the goal, runs the tools and enforces the limits.
 - **Logic stays separate from hardware.** Pure functions run under pytest on a laptop, and agent designs can replace them without touching the badge code. See [ADR 001](docs/adr/001-logic-separate-from-hardware.md).
 - **Safeguards sit outside the agents.** Every design gets the same round limit, tool list and rules-only fallback.
-- **Every design gets identical inputs.** Recorded tool results are replayed, so differences come from the design and not from the day's weather.
+- **Every design gets identical inputs.** All of them play the same list of hidden codes, so differences come from the design and not from luck of the draw.
 
 ## Try it
 
@@ -58,9 +68,14 @@ pip install pytest
 pytest tests
 ```
 
-Install the weather app on a badge (not yet tried on real hardware):
+Score the no-AI players (about 20 seconds on 4 cores):
+
+```
+python eval/codebreaker_baselines.py
+```
+
+Install Code breaker on a badge (not yet tried on real hardware):
 
 1. Connect the badge with USB-C and double-tap RESET. A drive named TUFTY appears.
-2. Put your Wi-Fi name and password in `secrets.py` on the drive.
-3. Copy `badge/apps/weather` into `/apps` on the drive and add a 24×24 `icon.png`, which isn't in the repo yet.
-4. Eject the drive and reset the badge, then pick the app from the menu.
+2. Copy `badge/apps/codebreaker` into `/apps` on the drive.
+3. Eject the drive and reset the badge, then pick the app from the menu.

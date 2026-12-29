@@ -13,7 +13,10 @@ Experiments with AI agents on a Pimoroni Tufty 2350 badge, published on GitHub t
 ## BadgeOS facts (from the docs, not yet tried on the real badge)
 
 - An app is a folder in `/apps` with `__init__.py` and a 24×24 `icon.png`. The folder name becomes the menu name.
-- Every app is a loop that draws a frame and then calls `badge.update()`.
+- Every app is a loop that draws a frame and then calls `badge.update()`. The shipped apps use `run(update)` instead, which does the loop and shows uncaught errors (firmware source).
+- The screen starts at 160×120. Call `badge.mode(HIRES | VSYNC)` for 320×240 (firmware source).
+- `/apps` on the USB drive is `/system/apps` in code (firmware source). `icon.png` is optional.
+- When the docs are unclear, read the shipped apps and `modules/common/badgeware/` in the firmware repo.
 - Drawing: `screen.pen = color.navy`, `screen.clear()`, `screen.text("...", x, y)`, `screen.circle(x, y, r)`, `screen.font = font.smart`.
 - Buttons: `badge.pressed(BUTTON_A)`, `badge.held()`, `badge.released()`, `badge.changed()`. They reflect the state at the last `badge.update()`.
 - Wi-Fi: credentials go in `secrets.py` on the badge drive (`WIFI_SSID`, `WIFI_PASSWORD`). `wifi.connect()` is non-blocking and returns True once online.
@@ -26,7 +29,8 @@ Mark anything else about the badge API as unverified until it has run on the bad
 
 ```
 badge/apps/<app>/   BadgeOS apps, copied to /apps on the badge
-tests/              laptop tests for the pure logic (pytest)
+tests/              laptop tests (pytest); fake_badge.py runs a whole app with scripted buttons
+eval/               laptop scripts that score players
 docs/plan.md        the experiment design: tasks, agent designs, metrics, build order
 docs/references.md  outside sources and what we take from them
 docs/build-log/     one entry per build: how it was made, what broke, open issues
@@ -46,6 +50,7 @@ docs/adr/           architecture decision records
 ## Status
 
 - Done: weather app baseline (rules only, no AI), see `docs/build-log/001-weather-baseline.md`. Logic tests pass. Not yet run on the badge, because the kit hasn't arrived.
-- Next: run it on the badge and fix what breaks, take the demo photo or GIF, then a challenger review of the baseline (build-approach experiment), then telemetry and replay files, then agent design A.
+- Done: Code breaker, the main task (ADR 002), playable by a person or the rules player, see `docs/build-log/002-codebreaker.md`. Not yet run on the badge. Every AI design is a player function like the one in `players.py`.
+- Next: telemetry (one JSON line per game), then agent design A on the laptop. When the kit arrives: run both apps on it, fix what breaks (the weather app needs `badge.mode(HIRES)`), take the demo photo or GIF. Then a challenger review (build-approach experiment).
 - Later: design F (small local model on the laptop), and a FINOS CALM model of the architecture in `docs/calm/`. See docs/plan.md.
 - Framing: present the project as a small test bed for harness engineering and continuous AI evaluation (InfoQ trends 2026, see docs/references.md).

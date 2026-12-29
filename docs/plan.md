@@ -1,23 +1,48 @@
 # Experiment plan
 
-One question: **which agent architecture works best, and does the answer depend on how measurable the task is?** The same tasks run through several agent designs on the same badge, measured the same way, and the results are published as a comparison.
+One question: **which agent architecture works best, and what does it cost?** Several agent designs play the same game on the same badge, measured the same way, and the results are published as a comparison.
 
 There are two layers:
 
 1. **Agents that run on the badge**: different designs for the same task (below).
 2. **Agents that write the badge code**: different ways of building the apps (further below).
 
-## Tasks
+## The task: Code breaker
 
-| Task | What the badge does | How it's scored |
-|---|---|---|
-| Weather brief | Forecast plus one line of advice | Mostly opinion: a few checks in code (numbers match the forecast, umbrella only above the threshold, text fits), an AI judge for usefulness, A/B button votes |
-| Card transaction triage | Synthetic card transactions; decide approve, review or block, with a reason | Exact: we generate the data, so we know which are fraud. Precision, recall, wrongly blocked customers, cost per decision |
-| Portfolio explainer | Why VUAA and IMAE moved today | Mixed: numbers checked in code, the explanation by a judge |
+Find a hidden code of 4 colours out of 6 in at most 8 guesses. After each guess the player learns how many colours are in the right place and how many are right but misplaced. [ADR 002](adr/002-one-game-as-main-task.md) explains the choice.
 
-Build order: weather first (simplest, so it builds the shared loop, safeguards, telemetry, replay and dashboard), then triage (the main result), then portfolio.
+Scores, all computed in code:
 
-Triage keeps plain rules in code (amount limits, blocked countries) before any AI call. The portfolio explainer needs only public prices and the number of units held, never broker credentials.
+| Score | What it tells us |
+|---|---|
+| Solved, and in how many guesses | The result |
+| Guesses that ignored an earlier clue (`broke_clues`) | Reasoning mistakes, even in games that were won |
+| Codes still possible after each guess (`left`) | How much each guess taught |
+| Invalid guesses | Whether the design follows the format |
+
+Reference points: the rules player averages 4.64 guesses and minimax 4.48, never needing more than 5 ([build log 002](build-log/002-codebreaker.md)).
+
+### Versions, one change at a time
+
+1. **Basic game**, clues only. Can each design reason from evidence?
+2. **With a checking tool** that says whether a guess fits the clues. How much does one good tool help, compared with a better design?
+3. **Unreliable clues**: one clue per game may be wrong. The current rules player breaks here, because no code may fit.
+4. **A twist told in words**, such as "no colour appears twice" or "the first two match". Rules in code need a programmer for every twist; a model can read it.
+
+Versions 3 and 4 are where AI has a chance to be worth its cost. Each needs a rules player updated for it, to keep the comparison fair.
+
+### First predictions
+
+Written before any AI run, to be checked against the results:
+
+- B does clearly worse than A: guesses planned before seeing the clues can't use them.
+- D cuts ignored clues, but the checking tool in version 2 does the same for less money.
+- E matches the rules player on version 1 at no model cost, which says more about the task than the design.
+- F often ignores clues on version 1 and gains the most from the checking tool.
+
+### Other tasks
+
+Weather stays as the Wi-Fi and display test. Card triage and the portfolio explainer are parked. If a second task is needed, an incident pager (find the injected fault from metrics and logs) is the first candidate.
 
 ## Agent designs (layer 1)
 
@@ -37,13 +62,13 @@ Optional: design A run on a server instead of the badge, to compare on-device wi
 
 The badge holds the goal, the tools and the loop; the model only decides the next step. The badge sends the Anthropic Messages API the goal and its tool list, runs each `tool_use` the reply asks for, returns `tool_result`s, and repeats until there are no more tool calls.
 
-Tools: `get_forecast(city)`, `read_sensors()`, `get_prices(tickers)`, `get_time()`, `draw_screen(title, lines, icon, colour)`, `set_leds(pattern)`, `ask_user(question, options)`.
+Tools for Code breaker: `make_guess(code)`, which returns the clue, and `check_guess(code)` from version 2 on.
 
 Safeguards, shared by every design (in `shared/`, not inside designs):
-- At most 6 rounds per session.
-- Only the listed tools run; `draw_screen` accepts known layouts only.
+- A cap on model calls per game. The game itself allows 8 guesses; set the cap when building design A, and count hitting it as a loss.
+- Only the listed tools run, and the game refuses invalid guesses.
 - A separate API key with a monthly spending limit, in `secrets.py`, never in git.
-- With no Wi-Fi or no reply, fall back to the rules-only screen.
+- With no Wi-Fi or no reply, fall back to the rules player, and record that it happened.
 - Tool results are cut down to a few lines before they go back to the model.
 - Tool descriptions are written for the model (they are part of the prompt), return task-shaped values ("rain_chance_after_15h: 70%") and structured errors that say what to do next. Keep the tool count low and measure the effect.
 
@@ -56,25 +81,22 @@ Safeguards, shared by every design (in `shared/`, not inside designs):
 - Lowest free memory (`gc.mem_free()`).
 - Valid result, fallback, or step limit hit.
 - Accuracy, on three levels:
-  1. Steps: did the agent call the right tools in a sensible order?
-  2. Checks in code: values on screen match the tool results, fits the screen, allowed icons only.
-  3. AI judge, only for what code can't check (usefulness, tone).
-- Preference: A/B votes and an optional 1–3 rating.
-
-Rule: judges find problems, code checks prevent them. Every problem a judge finds becomes a new check in code, logged in the build log.
+  1. Steps: did each guess follow the clues, and how much did it teach?
+  2. Result: solved, and in how many guesses.
+  3. AI judge: not needed for this task.
 
 ## Fair comparison
 
-- Record and replay: save the tool results from real runs, and run every design on exactly the same inputs.
+- Every design plays the same list of hidden codes, so no recording is needed.
 - Same tools, same goal text, same model where the design allows, temperature 0.
-- At least 20 runs per design and task on a laptop with a simulated badge (cheap and fast), then a smaller set on the real badge for battery and real-world speed.
+- At least 50 games per design and version on a laptop (cheap and fast), then a smaller set on the real badge for battery and real-world speed. 20 games can't reliably separate 80% from 90%.
 - Tracing before evals: build the telemetry right after design A, before the other designs.
 
 ## Telemetry and results
 
 - Each run writes one JSON line on the badge and uploads it when Wi-Fi is available.
 - Results go in `results/runs.jsonl`.
-- A dashboard compares designs and tasks: cost against accuracy, speed, preference wins. Charts also go in the README.
+- A dashboard compares designs and game versions: cost against accuracy, and speed. Charts also go in the README.
 
 ## Building the apps (layer 2)
 
@@ -91,9 +113,8 @@ Measure: problems on the first real run on the badge, review rounds, cost and ti
 
 ```
 shared/     agent loop, safeguards, telemetry
-tasks/      weather/  triage/  portfolio/     tools, test data and checks for each task
 variants/   a_single/  b_plan_run/  c_compete/  d_challenger/  e_router/  f_small_model/
-eval/       replay files, simulated badge, accuracy checker
+eval/       baselines, game runner
 results/    runs.jsonl, charts
 docs/       plan, references, build log, ADRs, threat model, calm/
 ```
@@ -108,7 +129,7 @@ The InfoQ Architecture and Design Trends Report 2026 puts harness engineering, c
 
 ## Deliverables
 
-- README that opens with a demo GIF and one grid: designs × tasks, with accuracy and cost in each cell, then a short "what I'd choose and why".
+- README that opens with a demo GIF and one grid: designs × game versions, with accuracy and cost in each cell, then a short "what I'd choose and why".
 - One ADR per design and one for the method. First ADR to write: why the agent loop runs on the badge rather than a server, and what that costs.
-- A one-page threat model for anything that touches money (triage, portfolio).
+- A one-page threat model for the agent loop: API key, Wi-Fi, model output.
 - Possible write-up: "Five agent architectures on a €40 badge".
