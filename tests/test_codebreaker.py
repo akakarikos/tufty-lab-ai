@@ -42,7 +42,7 @@ def test_loss_and_guesses_that_ignore_clues():
         assert game.status == PLAYING
         game.guess((6, 6, 6, 6))
     assert game.status == LOST
-    assert game.broke_clues == MAX_GUESSES - 1   # only the first was sensible
+    assert game.fits == [True] + [False] * (MAX_GUESSES - 1)
 
 
 @pytest.mark.parametrize("bad", [(1, 2, 3), (0, 1, 2, 3), (1, 2, 3, 7), "1234", None, (1, 2, 3, "4"), (True, 1, 1, 1)])
@@ -59,7 +59,7 @@ def test_rules_player_always_follows_the_clues():
         game = Game()
         while game.status == PLAYING:
             game.guess(rules_player(game.history))
-        assert game.broke_clues == 0
+        assert all(game.fits)
 
 
 # The whole app, played with scripted buttons on a fake badge.

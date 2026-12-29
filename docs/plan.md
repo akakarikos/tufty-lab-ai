@@ -16,7 +16,7 @@ Scores, all computed in code:
 | Score | What it tells us |
 |---|---|
 | Solved, and in how many guesses | The result |
-| Guesses that ignored an earlier clue (`broke_clues`) | Reasoning mistakes, even in games that were won |
+| Guesses that ignored an earlier clue (`fits`) | Reasoning mistakes, even in games that were won |
 | Codes still possible after each guess (`left`) | How much each guess taught |
 | Invalid guesses | Whether the design follows the format |
 
@@ -79,7 +79,7 @@ Optional: design A run on a server instead of the badge, to compare on-device wi
 
 Every design is compared with A on the same hidden codes, game by game, and the difference is reported with a 95% interval. A design is worth using only if it beats A by more than chance and A+ doesn't do as well for the same money. If the interval includes zero, the result is "no difference found", not a win.
 
-Build order: A, A+, B, D, C, F, then E with version 3.
+**First release:** Z, A, A+, B and D on version 1, then A and D with the checking tool. It answers two questions: are extra agents worth their cost, and does one good tool beat a second agent? C, F and E (with version 3) come after it.
 
 ### The agent loop on the badge
 
@@ -118,7 +118,7 @@ Safeguards, shared by every design (in `shared/`, not inside designs):
 ## Telemetry and results
 
 - Each run writes one JSON line on the badge and uploads it when Wi-Fi is available.
-- Results go in `results/runs.jsonl`.
+- Results go in `results/runs.jsonl`: one line per game with every guess, clue, model call, token count and cost.
 - A dashboard compares designs and game versions: cost against accuracy, and speed. Charts also go in the README.
 
 ## Building the apps (layer 2)

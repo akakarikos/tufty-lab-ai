@@ -48,7 +48,7 @@ class Game:
         self.history = []            # [(guess, (exact, misplaced)), ...]
         self.possible = all_codes()  # codes that still fit every clue
         self.left = []               # how many codes were possible after each guess
-        self.broke_clues = 0         # guesses that earlier clues had already ruled out
+        self.fits = []               # did each guess fit all the clues before it?
         self.status = PLAYING
 
     def guess(self, code):
@@ -58,8 +58,7 @@ class Game:
         if not is_valid(code):
             raise ValueError("a guess is {} numbers from 1 to {}".format(SLOTS, COLOURS))
         code = tuple(code)
-        if code not in self.possible:
-            self.broke_clues += 1
+        self.fits.append(code in self.possible)
         result = clue(self.secret, code)
         self.possible = [c for c in self.possible if clue(c, code) == result]
         self.history.append((code, result))

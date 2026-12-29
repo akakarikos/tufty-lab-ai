@@ -51,6 +51,7 @@ docs/adr/           architecture decision records
 
 - Done: weather app baseline (rules only, no AI), see `docs/build-log/001-weather-baseline.md`. Logic tests pass. Not yet run on the badge, because the kit hasn't arrived.
 - Done: Code breaker, the main task (ADR 002), playable by a person or the rules player, see `docs/build-log/002-codebreaker.md`. Not yet run on the badge. Every AI design is a player function like the one in `players.py`.
-- Next: telemetry (one JSON line per game), then agent design A on the laptop. When the kit arrives: run both apps on it, fix what breaks (the weather app needs `badge.mode(HIRES)`), take the demo photo or GIF. Then a challenger review (build-approach experiment).
+- Done: designs A, A+, B, D and the checking tool in `badge/apps/codebreaker/designs.py`, run by `eval/run.py`, compared by `eval/report.py`, see `docs/build-log/003-first-ai-designs.md`. Tested with scripted replies only.
+- Next: a small paid pilot to choose model and effort and measure cost, then the first release (50 games per design) and a short article. Always pass a spending limit, and raise `LOG_VERSION` in `eval/harness.py` when prompts or limits change. When the kit arrives: run both apps on it, fix what breaks (the weather app needs `badge.mode(HIRES)`), take the demo photo or GIF. Then a challenger review (build-approach experiment).
 - Later: design F (small local model on the laptop), and a FINOS CALM model of the architecture in `docs/calm/`. See docs/plan.md.
 - Framing: present the project as a small test bed for harness engineering and continuous AI evaluation (InfoQ trends 2026, see docs/references.md).

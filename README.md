@@ -18,8 +18,9 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | Code breaker game, playable by a person or by rules | Built, tested on a laptop with a fake badge |
 | First run on the real badge | Next, waiting for the kit |
 | Challenger review of the baseline | Planned |
-| Telemetry | Planned |
-| Agent designs A to F | Planned |
+| Designs A, A+, B and D, with game log and report | Built, tested with scripted model replies |
+| First results with a real model | Next |
+| Designs C, E and F | After the first release |
 
 There are no agent results yet. This page will show accuracy and cost for each design once there are.
 
@@ -73,6 +74,15 @@ Score the no-AI players (about 20 seconds on 4 cores):
 
 ```
 python eval/codebreaker_baselines.py
+```
+
+Let the AI designs play. This calls the Anthropic API and costs money, so use a key with a low spending limit and start small:
+
+```
+pip install -r eval/requirements.txt
+export ANTHROPIC_API_KEY=...
+python eval/run.py --designs A --games 5 --max-usd 1
+python eval/report.py
 ```
 
 Install Code breaker on a badge (not yet tried on real hardware):

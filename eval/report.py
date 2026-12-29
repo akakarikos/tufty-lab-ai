@@ -1,0 +1,69 @@
+"""Compare the designs from the game log: python eval/report.py [results/runs.jsonl]"""
+import json
+import random
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+LOSS = 9                     # a lost game counts as this many guesses
+
+
+def score(rec):
+    return len(rec["guesses"]) if rec["won"] else LOSS
+
+
+def ignored_clues(recs):
+    """Share of guesses that didn't fit, among those made with at least one clue in view."""
+    fits = [fit for r in recs for i, (fit, seen) in enumerate(zip(r["fits"], r["informed"])) if seen and i > 0]
+    return 1 - sum(fits) / len(fits) if fits else 0.0
+
+
+def interval(differences, rounds=5000):
+    """95% bootstrap interval of the mean difference between paired games."""
+    rng = random.Random(1)
+    means = sorted(sum(rng.choices(differences, k=len(differences))) / len(differences) for _ in range(rounds))
+    return means[int(rounds * 0.025)], means[int(rounds * 0.975)]
+
+
+def compare(recs, base):
+    """Mean score difference against A on the same codes, its interval, and the number of pairs."""
+    baseline = {tuple(r["secret"]): score(r) for r in base}
+    differences = [score(r) - baseline[tuple(r["secret"])] for r in recs if tuple(r["secret"]) in baseline]
+    if len(differences) < 2:
+        return None
+    return (sum(differences) / len(differences),) + interval(differences) + (len(differences),)
+
+
+def report(records):
+    groups = defaultdict(list)
+    for r in records:
+        groups[(r["model"], r["effort"], r["design"])].append(r)
+    lines = []
+    for model in sorted({m for m, _, _ in groups if m}):
+        lines += ["## " + model, "",
+                  "| Design | Effort | Games | Won | Average guesses | Against A (95% interval) | Ignored a clue | Calls | $ per game | Seconds |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        base_efforts = [e for m, e, d in groups if m == model and d == "A"]
+        for (m, effort, design), recs in groups.items():
+            if m not in (model, None):
+                continue
+            n = len(recs)
+            versus = "-"
+            # A+ and Z are compared with A only when it is clear which A is meant.
+            base_effort = effort if effort in base_efforts else base_efforts[0] if len(base_efforts) == 1 else None
+            if design != "A" and base_effort:
+                result = compare(recs, groups[(model, base_effort, "A")])
+                if result:
+                    versus = "{:+.2f} ({:+.2f} to {:+.2f}), {} pairs".format(*result)
+            lines.append("| {} | {} | {} | {:.0f}% | {:.2f} | {} | {:.1f}% | {:.1f} | {:.4f} | {:.0f} |".format(
+                design, effort or "-", n, 100 * sum(r["won"] for r in recs) / n, sum(map(score, recs)) / n, versus,
+                100 * ignored_clues(recs), sum(len(r["calls"]) for r in recs) / n,
+                sum(r["usd"] for r in recs) / n, sum(r["seconds"] for r in recs) / n))
+        lines.append("")
+    lines.append("Fewer guesses are better; a loss counts as {}. If the interval includes 0, no difference was found.".format(LOSS))
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "results/runs.jsonl")
+    print(report([json.loads(line) for line in path.open()]))
