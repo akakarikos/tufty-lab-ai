@@ -19,7 +19,8 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | First run on the real badge | Next, waiting for the kit |
 | Challenger review of the baseline | Planned |
 | Designs A, A+, B and D, with game log and report | Built, tested with scripted model replies |
-| First results with a real model | Next |
+| Pilot with real models, 5 games per design | Done, [too small to compare designs](docs/build-log/004-pilot.md) |
+| First release, 50 games per design | Next |
 | Designs C, E and F | After the first release |
 
 There are no agent results yet. This page will show accuracy and cost for each design once there are.
@@ -81,7 +82,7 @@ Let the AI designs play. This calls the Anthropic API and costs money, so use a 
 ```
 pip install -r eval/requirements.txt
 export ANTHROPIC_API_KEY=...
-python eval/run.py --designs A --games 5 --max-usd 1
+python eval/run.py --designs A --games 5 --model claude-haiku-5-5 --max-usd 1
 python eval/report.py
 ```
 

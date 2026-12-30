@@ -169,11 +169,13 @@ def test_hidden_codes_are_stable_and_distinct():
 
 
 def test_report_pairs_games_and_skips_planned_guesses():
-    records = [play_rules(s) for s in hidden_codes(3)]
-    for secret in hidden_codes(3):
+    records = [play_rules(s) for s in hidden_codes(20)]
+    for secret in hidden_codes(20):
         records.append(play_game("A", secret, Script(guess(*secret)), MODEL, "low", Budget(1)))
         records.append(play_game("D", secret, Script(guess(6, 5, 6, 5), guess(*secret), verdict(True)), MODEL, "low", Budget(1)))
     text = report.report(records)
-    assert "| D | low | 3 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 3 pairs |" in text
+    assert "| D | low | 20 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 20 pairs |" in text
+    few = [r for r in records if tuple(r["secret"]) in hidden_codes(5)]
+    assert "| D | low | 5 | 100% | 2.00 | +1.00, too few games |" in report.report(few)
     planned = play("B", Script(call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5), guess(6, 6, 6, 5)))
     assert report.ignored_clues([planned]) == 1.0      # only the final guess counts

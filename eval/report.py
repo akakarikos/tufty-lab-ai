@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 
 LOSS = 9                     # a lost game counts as this many guesses
+MIN_PAIRS = 20               # with fewer games, luck too often looks like a difference
 
 
 def score(rec):
@@ -41,8 +42,8 @@ def report(records):
     lines = []
     for model in sorted({m for m, _, _ in groups if m}):
         lines += ["## " + model, "",
-                  "| Design | Effort | Games | Won | Average guesses | Against A (95% interval) | Ignored a clue | Calls | $ per game | Seconds |",
-                  "|---|---|---|---|---|---|---|---|---|---|"]
+                  "| Design | Effort | Games | Won | Average guesses | Against A (95% interval) | Ignored a clue | Objections | Calls | $ per game | Seconds |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
         base_efforts = [e for m, e, d in groups if m == model and d == "A"]
         for (m, effort, design), recs in groups.items():
             if m not in (model, None):
@@ -53,14 +54,16 @@ def report(records):
             base_effort = effort if effort in base_efforts else base_efforts[0] if len(base_efforts) == 1 else None
             if design != "A" and base_effort:
                 result = compare(recs, groups[(model, base_effort, "A")])
-                if result:
+                if result and result[3] < MIN_PAIRS:
+                    versus = "{:+.2f}, too few games".format(result[0])
+                elif result:
                     versus = "{:+.2f} ({:+.2f} to {:+.2f}), {} pairs".format(*result)
-            lines.append("| {} | {} | {} | {:.0f}% | {:.2f} | {} | {:.1f}% | {:.1f} | {:.4f} | {:.0f} |".format(
+            lines.append("| {} | {} | {} | {:.0f}% | {:.2f} | {} | {:.1f}% | {:.1f} | {:.1f} | {:.4f} | {:.0f} |".format(
                 design, effort or "-", n, 100 * sum(r["won"] for r in recs) / n, sum(map(score, recs)) / n, versus,
-                100 * ignored_clues(recs), sum(len(r["calls"]) for r in recs) / n,
+                100 * ignored_clues(recs), sum(r["objections"] for r in recs) / n, sum(len(r["calls"]) for r in recs) / n,
                 sum(r["usd"] for r in recs) / n, sum(r["seconds"] for r in recs) / n))
         lines.append("")
-    lines.append("Fewer guesses are better; a loss counts as {}. If the interval includes 0, no difference was found.".format(LOSS))
+    lines.append("Fewer guesses are better; a loss counts as {}. Objections and calls are per game. If the interval includes 0, no difference was found.".format(LOSS))
     return "\n".join(lines)
 
 
