@@ -70,7 +70,7 @@ def test_conversation_only_ever_grows():
     assert script.requests[1]["messages"][1]["content"][0]["type"] == "thinking"
 
 
-@pytest.mark.parametrize("design", ["A", "A+", "B", "D", "A-check", "D-check"])
+@pytest.mark.parametrize("design", ["A", "A+", "B", "D", "A-check", "D-check", "A-gate"])
 def test_the_secret_is_never_sent(design):
     plan = call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5)
     script = Script(plan, guess(6, 6, 6, 5)) if design == "B" else Script(guess(6, 6, 6, 6), reply(stop="refusal"))
@@ -154,10 +154,19 @@ def test_every_later_guess_is_reviewed():
     assert rec["won"] and [c["role"] for c in rec["calls"]].count("challenger") == 2
 
 
+def test_gate_objects_like_the_challenger_but_without_a_model_call():
+    script = Script(guess(1, 1, 2, 2), guess(6, 6, 6, 6), guess(1, 2, 3, 4))
+    rec = play("A-gate", script)
+    assert rec["won"] and len(rec["guesses"]) == 2 and rec["objections"] == 1
+    assert [c["role"] for c in rec["calls"]] == ["player"] * 3
+    assert "Not played yet. A reviewer objects: Does not fit: guess 1 would have scored" in last_message(script)
+    assert play("A-gate", Script(guess(1, 1, 2, 2), guess(1, 2, 3, 4)))["objections"] == 0
+
+
 def test_checking_tool_is_free_and_names_the_problem():
     script = Script(guess(1, 1, 2, 2), call("check_guess", code=[6, 6, 6, 6]), guess(1, 2, 3, 4))
     rec = play("A-check", script)
-    assert rec["won"] and len(rec["guesses"]) == 2
+    assert rec["won"] and len(rec["guesses"]) == 2 and report.checks(rec) == 1
     assert "guess 1 would have scored 0 right place, 0 wrong place, but scored 1 right place, 1 wrong place" in last_message(script)
     plain = Script(guess(1, 2, 3, 4))
     play("A", plain)
@@ -177,5 +186,6 @@ def test_report_pairs_games_and_skips_planned_guesses():
     assert "| D | low | 20 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 20 pairs |" in text
     few = [r for r in records if tuple(r["secret"]) in hidden_codes(5)]
     assert "| D | low | 5 | 100% | 2.00 | +1.00, too few games |" in report.report(few)
+    assert "| A | low | 20 | 100% | 1.00 | -1.00 (-1.00 to -1.00), 20 pairs |" in report.report(records, against="D")
     planned = play("B", Script(call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5), guess(6, 6, 6, 5)))
     assert report.ignored_clues([planned]) == 1.0      # only the final guess counts

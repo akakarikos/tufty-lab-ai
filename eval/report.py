@@ -1,7 +1,7 @@
-"""Compare the designs from the game log: python eval/report.py [results/runs.jsonl]"""
+"""Compare the designs from the game log: python eval/report.py [results/runs.jsonl] [--against A]"""
+import argparse
 import json
 import random
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -27,7 +27,7 @@ def interval(differences, rounds=5000):
 
 
 def compare(recs, base):
-    """Mean score difference against A on the same codes, its interval, and the number of pairs."""
+    """Mean score difference against another design on the same codes, its interval, and the number of pairs."""
     baseline = {tuple(r["secret"]): score(r) for r in base}
     differences = [score(r) - baseline[tuple(r["secret"])] for r in recs if tuple(r["secret"]) in baseline]
     if len(differences) < 2:
@@ -35,38 +35,46 @@ def compare(recs, base):
     return (sum(differences) / len(differences),) + interval(differences) + (len(differences),)
 
 
-def report(records):
+def checks(rec):
+    """How often the player chose to use the checking tool."""
+    return sum(isinstance(said, dict) and said["tool"] == "check_guess" for c in rec["calls"] for said in c["said"])
+
+
+def report(records, against="A"):
     groups = defaultdict(list)
     for r in records:
         groups[(r["model"], r["effort"], r["design"])].append(r)
     lines = []
     for model in sorted({m for m, _, _ in groups if m}):
         lines += ["## " + model, "",
-                  "| Design | Effort | Games | Won | Average guesses | Against A (95% interval) | Ignored a clue | Objections | Calls | $ per game | Seconds |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
-        base_efforts = [e for m, e, d in groups if m == model and d == "A"]
+                  "| Design | Effort | Games | Won | Average guesses | Against " + against + " (95% interval) | Ignored a clue | Objections | Checks | Calls | $ per game | Seconds |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        base_efforts = [e for m, e, d in groups if m == model and d == against]
         for (m, effort, design), recs in groups.items():
             if m not in (model, None):
                 continue
             n = len(recs)
             versus = "-"
-            # A+ and Z are compared with A only when it is clear which A is meant.
+            # Designs with another effort are compared only when it is clear which baseline is meant.
             base_effort = effort if effort in base_efforts else base_efforts[0] if len(base_efforts) == 1 else None
-            if design != "A" and base_effort:
-                result = compare(recs, groups[(model, base_effort, "A")])
+            if design != against and base_effort:
+                result = compare(recs, groups[(model, base_effort, against)])
                 if result and result[3] < MIN_PAIRS:
                     versus = "{:+.2f}, too few games".format(result[0])
                 elif result:
                     versus = "{:+.2f} ({:+.2f} to {:+.2f}), {} pairs".format(*result)
-            lines.append("| {} | {} | {} | {:.0f}% | {:.2f} | {} | {:.1f}% | {:.1f} | {:.1f} | {:.4f} | {:.0f} |".format(
+            lines.append("| {} | {} | {} | {:.0f}% | {:.2f} | {} | {:.1f}% | {:.1f} | {:.1f} | {:.1f} | {:.4f} | {:.0f} |".format(
                 design, effort or "-", n, 100 * sum(r["won"] for r in recs) / n, sum(map(score, recs)) / n, versus,
-                100 * ignored_clues(recs), sum(r["objections"] for r in recs) / n, sum(len(r["calls"]) for r in recs) / n,
+                100 * ignored_clues(recs), sum(r["objections"] for r in recs) / n, sum(map(checks, recs)) / n, sum(len(r["calls"]) for r in recs) / n,
                 sum(r["usd"] for r in recs) / n, sum(r["seconds"] for r in recs) / n))
         lines.append("")
-    lines.append("Fewer guesses are better; a loss counts as {}. Objections and calls are per game. If the interval includes 0, no difference was found.".format(LOSS))
+    lines.append("Fewer guesses are better; a loss counts as {}. Objections, checks and calls are per game. If the interval includes 0, no difference was found.".format(LOSS))
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "results/runs.jsonl")
-    print(report([json.loads(line) for line in path.open()]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log", nargs="?", type=Path, default=Path("results/runs.jsonl"))
+    parser.add_argument("--against", default="A", help="the design to compare the others with")
+    args = parser.parse_args()
+    print(report([json.loads(line) for line in args.log.open()], args.against))

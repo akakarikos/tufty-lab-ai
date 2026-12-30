@@ -20,10 +20,26 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | Challenger review of the baseline | Planned |
 | Designs A, A+, B and D, with game log and report | Built, tested with scripted model replies |
 | Pilot with real models, 5 games per design | Done, [too small to compare designs](docs/build-log/004-pilot.md) |
-| First release, 50 games per design | Next |
+| First release, 50 games per design | [Run on Haiku 5.5](docs/build-log/005-first-release-run.md); one follow-up test and the log check are open |
 | Designs C, E and F | After the first release |
 
-There are no agent results yet. This page will show accuracy and cost for each design once there are.
+## First results
+
+Claude Haiku 5.5, basic game, the same 50 hidden codes for every design:
+
+| | Design | Won | Average guesses | Ignored a clue | $ per game |
+|---|---|---|---|---|---|
+| Z | Rules, no AI | 100% | 4.74 | 0% | 0 |
+| A | Single agent | 100% | 4.84 | 34% | 0.0033 |
+| A+ | Single agent, more thinking | 100% | 4.78 | 41% | 0.0051 |
+| B | Plan, then run | 74% | 6.74 | 6% | 0.0019 |
+| D | Challenger | 100% | 4.60 | 13% | 0.0054 |
+
+- A challenger made the agent follow the rules better than spending the same money on more thinking. Whether it also shortens games is less certain.
+- A free checking tool changed nothing, because the model almost never called it.
+- On this easy version, rules without AI do just as well for nothing.
+
+[Intervals, caveats and checked predictions](docs/build-log/005-first-release-run.md)
 
 ## The designs
 

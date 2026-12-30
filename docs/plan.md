@@ -58,6 +58,7 @@ Each design is a different way of choosing the next guess. The game, the prompt 
 | C | Competing agents | Two agents each propose a guess without seeing the other's; a third call picks when they differ | 2 to 3 per guess | Does choosing between answers beat one answer? |
 | D | Challenger | One agent proposes, a second checks the guess against each clue, the first revises at most once | 2 to 3 per guess | Does a second opinion catch mistakes? |
 | E | Router | Rules in code while the clues are consistent and the rules known; the agent takes over when no code fits the clues or the twist is unknown | 0 or 1 per guess | Can AI be kept for the hard cases only? |
+| A-gate | Check in code | A, with code objecting to guesses that don't fit, exactly as D's challenger would. Added after the first run | 1 to 2 per guess | Does checking need a second agent? |
 | F | Small local model | A, with a small model on the laptop | 1 per guess | When is a small model good enough? |
 
 On version 1 no design gets help from code in judging a guess. Code that checks guesses arrives in version 2 as a tool, so its effect can be measured by itself.

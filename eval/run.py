@@ -21,7 +21,7 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--designs", default="A,A+,B,D,A-check,D-check")
+    parser.add_argument("--designs", default="A,A+,B,D,A-check,D-check,A-gate")
     parser.add_argument("--games", type=int, default=50)
     parser.add_argument("--model", default="claude-opus-5-6", choices=PRICES)
     parser.add_argument("--effort", default="medium", choices=EFFORTS)

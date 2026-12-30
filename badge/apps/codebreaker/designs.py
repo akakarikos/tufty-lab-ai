@@ -48,6 +48,9 @@ VERDICT = {"type": "json_schema", "schema": {
         "fits": {"type": "boolean", "description": "True if the proposed guess fits every clue."}}}}
 
 
+FITS = "Fits all clues."
+
+
 class Seat:
     """What a design may use: the clues so far and the right to guess."""
 
@@ -97,7 +100,7 @@ def check(history, code):
         return False, "Not checked: a guess is exactly {} numbers from 1 to {}.".format(SLOTS, COLOURS)
     problems = ["guess {} would have scored {}, but scored {}".format(i + 1, clue_text(clue(code, g)), clue_text(r))
                 for i, (g, r) in enumerate(history) if clue(code, g) != r]
-    return True, "Does not fit: " + "; ".join(problems) + "." if problems else "Fits all clues."
+    return True, "Does not fit: " + "; ".join(problems) + "." if problems else FITS
 
 
 def request(messages, effort, tools=None, output=None, system=RULES):
@@ -168,6 +171,13 @@ def review(history, code, effort):
     return None if verdict["fits"] else verdict["problem"]
 
 
+def gate(history, code, effort):
+    """The challenger's job done by code: same moment, same message, same single revision, no model."""
+    _, text = check(history, code)
+    return None if text == FITS else text
+    yield                       # never reached; makes this a generator, like review()
+
+
 def plan_then_run(seat, effort):
     """B: plan guesses before any clue, play them all, then one final guess."""
     messages = [{"role": "user", "content": (
@@ -207,5 +217,6 @@ DESIGNS = {
     "B": (plan_then_run, False),
     "D": (lambda seat, effort: single(seat, effort, challenger=review), False),
     "A-check": (lambda seat, effort: single(seat, effort, with_check=True), False),
+    "A-gate": (lambda seat, effort: single(seat, effort, challenger=gate), False),
     "D-check": (lambda seat, effort: single(seat, effort, with_check=True, challenger=review), False),
 }
