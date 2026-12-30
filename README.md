@@ -18,28 +18,35 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | Code breaker game, playable by a person or by rules | Built, tested on a laptop with a fake badge |
 | First run on the real badge | Next, waiting for the kit |
 | Challenger review of the baseline | Planned |
-| Designs A, A+, B and D, with game log and report | Built, tested with scripted model replies |
+| Designs A, A+, B and D, with game log and report | Built |
 | Pilot with real models, 5 games per design | Done, [too small to compare designs](docs/build-log/004-pilot.md) |
-| First release, 50 games per design | [Run on Haiku 5.5](docs/build-log/005-first-release-run.md); one follow-up test and the log check are open |
+| First release, 50 games per design | [Done on Haiku 5.5](docs/build-log/005-first-release-run.md) |
 | Designs C, E and F | After the first release |
 
 ## First results
 
 Claude Haiku 5.5, basic game, the same 50 hidden codes for every design:
 
-| | Design | Won | Average guesses | Ignored a clue | $ per game |
+| | Design | Won | Average guesses | Broke the rule* | $ per game |
 |---|---|---|---|---|---|
 | Z | Rules, no AI | 100% | 4.74 | 0% | 0 |
 | A | Single agent | 100% | 4.84 | 34% | 0.0033 |
 | A+ | Single agent, more thinking | 100% | 4.78 | 41% | 0.0051 |
 | B | Plan, then run | 74% | 6.74 | 6% | 0.0019 |
-| D | Challenger | 100% | 4.60 | 13% | 0.0054 |
+| D | Challenger: a second agent checks | 100% | 4.60 | 13% | 0.0054 |
+| A-gate | Code checks | 100% | 4.68 | 8% | 0.0048 |
+| A-check | Checking tool offered | 100% | 4.98 | 35% | 0.0034 |
 
-- A challenger made the agent follow the rules better than spending the same money on more thinking. Whether it also shortens games is less certain.
-- A free checking tool changed nothing, because the model almost never called it.
-- On this easy version, rules without AI do just as well for nothing.
+\* Guesses that didn't fit all earlier clues, although the prompt requires it.
 
-[Intervals, caveats and checked predictions](docs/build-log/005-first-release-run.md)
+**What I'd choose and why:** put the check in the workflow, in code where the rule can be coded.
+
+- Checking every guess cut rule-breaking. Spending about the same on more thinking didn't.
+- Code did it as well as a second agent, with fewer calls.
+- Offering the check as a tool did nothing: the agent never called it.
+- None of this clearly shortened the games, and on this easy version rules without AI do as well for nothing.
+
+[Intervals, limits and checked predictions](docs/build-log/005-first-release-run.md) · [Raw data](results/runs.jsonl)
 
 ## The designs
 

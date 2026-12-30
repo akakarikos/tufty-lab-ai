@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "eval"))
+import details
 import report
 from harness import MAX_CALLS, Budget, BudgetReached, hidden_codes, play_game, play_rules
 
@@ -189,3 +190,18 @@ def test_report_pairs_games_and_skips_planned_guesses():
     assert "| A | low | 20 | 100% | 1.00 | -1.00 (-1.00 to -1.00), 20 pairs |" in report.report(records, against="D")
     planned = play("B", Script(call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5), guess(6, 6, 6, 5)))
     assert report.ignored_clues([planned]) == 1.0      # only the final guess counts
+
+
+def test_details_judges_the_challenger_and_the_revision():
+    rec = play("D", Script(guess(1, 1, 2, 2),
+                           guess(6, 6, 6, 6), verdict(False, "x"), guess(6, 6, 6, 6),   # right, not listened to
+                           guess(1, 2, 3, 4), verdict(True)))
+    assert details.replay_matches(rec)
+    assert list(details.reviews(rec)) == [(True, False, True, False), (False, True, True, True)]
+    gated = play("A-gate", Script(guess(1, 1, 2, 2), guess(6, 6, 6, 6), guess(1, 2, 3, 4)))
+    assert list(details.reviews(gated)) == [(True, False, False, True)]
+
+
+def test_published_log_matches_the_rules():
+    log = ROOT / "results" / "runs.jsonl"
+    assert all(details.replay_matches(json.loads(line)) for line in log.open())
