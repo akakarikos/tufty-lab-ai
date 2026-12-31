@@ -29,7 +29,7 @@
 
 ## A closer look at the guesses that didn't fit
 
-The first version of this page called them ignored clues, meaning mistakes. Some may be deliberate: a guess that can't be right can still teach a lot, and Knuth's strategy uses this. 26 of the 143 in A and A+ are 3 3 4 4, a sensible second move after 1 1 2 2.
+The first version of this page called them ignored clues, meaning mistakes. Some may be deliberate: a guess that can't be right can still teach a lot, and Knuth's strategy uses this. 59 of the 143 in A and A+ are 3 3 4 4 or 1 1 3 3, which look like fixed second moves after the opening 1 1 2 2. (An earlier version counted only 3 3 4 4.)
 
 On the whole they were not clever, though. Compared with a typical fitting guess in the same position, the median one left about 19% more codes possible, and only about 1 in 5 taught more. They are best described as breaking an instruction, at a small cost.
 

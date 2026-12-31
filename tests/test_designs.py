@@ -10,7 +10,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "eval"))
 import details
 import report
-from harness import MAX_CALLS, Budget, BudgetReached, hidden_codes, play_game, play_rules
+from harness import MAX_CALLS, Budget, BudgetReached, hidden, play_game, play_rules
 
 MODEL = "claude-haiku-5-5"
 SECRET = (1, 2, 3, 4)
@@ -174,18 +174,18 @@ def test_checking_tool_is_free_and_names_the_problem():
     assert [t["name"] for t in plain.requests[0]["tools"]] == ["make_guess"]
 
 
-def test_hidden_codes_are_stable_and_distinct():
-    assert hidden_codes(5) == hidden_codes(50)[:5] and len(set(hidden_codes(50))) == 50
+def test_hidden_are_stable_and_distinct():
+    assert hidden(5) == hidden(50)[:5] and len(set(hidden(50))) == 50
 
 
 def test_report_pairs_games_and_skips_planned_guesses():
-    records = [play_rules(s) for s in hidden_codes(20)]
-    for secret in hidden_codes(20):
+    records = [play_rules(s) for s in hidden(20)]
+    for secret in hidden(20):
         records.append(play_game("A", secret, Script(guess(*secret)), MODEL, "low", Budget(1)))
         records.append(play_game("D", secret, Script(guess(6, 5, 6, 5), guess(*secret), verdict(True)), MODEL, "low", Budget(1)))
     text = report.report(records)
     assert "| D | low | 20 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 20 pairs |" in text
-    few = [r for r in records if tuple(r["secret"]) in hidden_codes(5)]
+    few = [r for r in records if tuple(r["secret"]) in hidden(5)]
     assert "| D | low | 5 | 100% | 2.00 | +1.00, too few games |" in report.report(few)
     assert "| A | low | 20 | 100% | 1.00 | -1.00 (-1.00 to -1.00), 20 pairs |" in report.report(records, against="D")
     planned = play("B", Script(call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5), guess(6, 6, 6, 5)))

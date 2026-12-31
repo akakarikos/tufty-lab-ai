@@ -6,12 +6,12 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
-LOSS = 9                     # a lost game counts as this many guesses
+LOSS = {"codes": 9, "words": 7}  # a lost game counts as one guess more than allowed
 MIN_PAIRS = 20               # with fewer games, luck too often looks like a difference
 
 
 def score(rec):
-    return len(rec["guesses"]) if rec["won"] else LOSS
+    return len(rec["guesses"]) if rec["won"] else LOSS[rec.get("game", "codes")]
 
 
 def ignored_clues(recs):
@@ -69,7 +69,7 @@ def report(records, against="A"):
                 100 * ignored_clues(recs), sum(r["objections"] for r in recs) / n, sum(map(checks, recs)) / n, sum(len(r["calls"]) for r in recs) / n,
                 sum(r["usd"] for r in recs) / n, median(r["seconds"] for r in recs)))
         lines.append("")
-    lines.append("Fewer guesses are better; a loss counts as {}. Objections, checks and calls are per game. If the interval includes 0, no difference was found.".format(LOSS))
+    lines.append("Fewer guesses are better; a loss counts as one guess more than allowed. Objections, checks and calls are per game. If the interval includes 0, no difference was found.")
     return "\n".join(lines)
 
 

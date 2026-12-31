@@ -43,7 +43,7 @@ Written before any AI run, to be checked against the results:
 
 ### Other tasks
 
-Weather stays as the Wi-Fi and display test. Card triage and the portfolio explainer are parked. If a second task is needed, an incident pager (find the injected fault from metrics and logs) is the first candidate.
+A word game in the style of Wordle repeats the test on different material ([ADR 003](adr/003-word-game-as-second-game.md)). Weather stays as the Wi-Fi and display test. Card triage and the portfolio explainer are parked. If a second task is needed, an incident pager (find the injected fault from metrics and logs) is the first candidate.
 
 ## Agent designs (layer 1)
 

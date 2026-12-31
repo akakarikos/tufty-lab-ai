@@ -10,12 +10,16 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "badge" / "apps" / "codebreaker"))
-from designs import DESIGNS, Seat
-from game import PLAYING, WON, Game, all_codes
-from players import rules_player
+from designs import DESIGNS, CodeBreaker, Seat
+from game import all_codes
+from wordgame import ANSWERS, Words
 
 MAX_CALLS = 40               # model calls per game; hitting it is a loss
 LOG_VERSION = 1              # raise this when prompts, limits or the log change: old games are not reused
+
+# The games the designs can play, each with everything that can be hidden in it.
+GAMES = {"codes": CodeBreaker, "words": Words}
+SECRETS = {"codes": all_codes(), "words": ANSWERS}
 
 # Dollars per million tokens (input, output), first-party API prices, checked December 2026.
 PRICES = {
@@ -43,11 +47,11 @@ class Budget:
             self.spent += usd
 
 
-def hidden_codes(count, seed=2026):
+def hidden(count, game="codes", seed=2026):
     """The same list for every design: a shorter list is the start of a longer one."""
-    codes = all_codes()
-    random.Random(seed).shuffle(codes)
-    return codes[:count]
+    secrets = list(SECRETS[game])
+    random.Random(seed).shuffle(secrets)
+    return secrets[:count]
 
 
 def cost(model, usage):
@@ -55,14 +59,14 @@ def cost(model, usage):
     return (usage["input_tokens"] * price_in + usage["output_tokens"] * price_out) / 1e6
 
 
-def play_game(design, secret, ask, model, effort, budget):
+def play_game(design, secret, ask, model, effort, budget, spec=CodeBreaker):
     """Play one game. `ask(request)` returns the API reply as a dict.
 
     Problems caused by the model count as a loss, with the reason in `end`. Network and API
     errors are raised instead, so the game can be run again.
     """
-    game = Game(secret)
-    seat = Seat(game)
+    game = spec.new_game(secret)
+    seat = Seat(game, spec)
     calls = []
     end = "finished"
     started = time.time()
@@ -92,27 +96,31 @@ def play_game(design, secret, ask, model, effort, budget):
         if reply["stop_reason"] not in ("tool_use", "end_turn"):
             end = reply["stop_reason"]   # refusal, max_tokens, ...: never act on a partial reply
             break
-    return record(design, game, end, calls, time.time() - started, model, effort,
+    return record(design, spec, game, end, calls, time.time() - started, model, effort,
                   informed=seat.informed, invalid=seat.invalid, nudges=seat.nudges, objections=seat.objections)
 
 
-def play_rules(secret):
-    """Z: the no-AI player on the same hidden codes."""
-    game = Game(secret)
+def play_rules(secret, spec=CodeBreaker):
+    """Z: the no-AI player. Guesses any possible secret that fits every clue."""
+    game = spec.new_game(secret)
     rng = random.Random(str(secret))
     started = time.time()
-    while game.status == PLAYING:
-        game.guess(rules_player(game.history, rng.choice))
-    return record("Z", game, "finished", [], time.time() - started, None, None,
+    while game.status == "playing":
+        game.guess(rng.choice(game.possible))
+    return record("Z", spec, game, "finished", [], time.time() - started, None, None,
                   informed=[True] * len(game.history), invalid=0, nudges=0, objections=0)
 
 
-def record(design, game, end, calls, seconds, model, effort, **counts):
+def plain(guess):
+    return list(guess) if isinstance(guess, tuple) else guess
+
+
+def record(design, spec, game, end, calls, seconds, model, effort, **counts):
     return dict(
         log=LOG_VERSION, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        design=design, model=model, effort=effort, secret=list(game.secret),
-        won=game.status == WON, end=end,
-        guesses=[list(g) for g, _ in game.history], clues=[list(r) for _, r in game.history],
+        game=spec.name, design=design, model=model, effort=effort, secret=plain(game.secret),
+        won=game.status == "won", end=end,
+        guesses=[plain(g) for g, _ in game.history], clues=[list(r) for _, r in game.history],
         left=game.left, fits=game.fits, **counts,
         tokens_in=sum(c["in"] for c in calls), tokens_out=sum(c["out"] for c in calls),
         usd=sum(c["usd"] for c in calls), seconds=round(seconds, 3), calls=calls)
@@ -120,4 +128,4 @@ def record(design, game, end, calls, seconds, model, effort, **counts):
 
 def key(rec):
     """Games with the same key are the same experiment."""
-    return json.dumps([rec["log"], rec["design"], rec["model"], rec["effort"], rec["secret"]])
+    return json.dumps([rec["log"], rec.get("game", "codes"), rec["design"], rec["model"], rec["effort"], rec["secret"]])

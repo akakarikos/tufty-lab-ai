@@ -21,7 +21,8 @@ tufty-lab tests that question on a [Pimoroni Tufty 2350](https://shop.pimoroni.c
 | Designs A, A+, B and D, with game log and report | Built |
 | Pilot with real models, 5 games per design | Done, [too small to compare designs](docs/build-log/004-pilot.md) |
 | First release, 50 games per design | [Done on Haiku 5.5](docs/build-log/005-first-release-run.md) |
-| Designs C, E and F | After the first release |
+| Same test with a word game | [Built](docs/build-log/006-word-game.md), waiting for its run |
+| Designs C, E and F | Later |
 
 ## First results
 
@@ -108,6 +109,8 @@ export ANTHROPIC_API_KEY=...
 python eval/run.py --designs A --games 5 --model claude-haiku-5-5 --max-usd 1
 python eval/report.py
 ```
+
+Add `--game words` to `run.py` for the word game, then compare the two with `python eval/compare.py`.
 
 Install Code breaker on a badge (not yet tried on real hardware):
 
