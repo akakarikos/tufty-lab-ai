@@ -157,7 +157,7 @@ def test_report_pairs_games_and_skips_planned_guesses():
     records = [play_rules(s, CODES) for s in hidden(20, CODES)]
     for secret in hidden(20, CODES):
         records.append(play_game("A", secret, Script(guess(*secret)), MODEL, "low", Budget(1), CODES))
-        records.append(play_game("D", secret, Script(guess(6, 5, 6, 5), guess(*secret), verdict(True)), MODEL, "low", Budget(1)))
+        records.append(play_game("D", secret, Script(guess(6, 5, 6, 5), guess(*secret), verdict(True)), MODEL, "low", Budget(1), CODES))
     text = report(records)
     assert "| D | low | 20 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 20 pairs |" in text
     few = [r for r in records if tuple(r["secret"]) in hidden(5, CODES)]
