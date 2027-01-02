@@ -1,14 +1,13 @@
 import random
-import sys
 from pathlib import Path
 
 import pytest
 
-APP = Path(__file__).parent.parent / "badge" / "apps" / "codebreaker"
-sys.path.insert(0, str(APP))
 from fake_badge import run_app
-from game import LOST, MAX_GUESSES, PLAYING, WON, Game, all_codes, clue
-from players import rules_player
+from tufty_lab.domain.codebreaker import LOST, MAX_GUESSES, PLAYING, WON, Game, all_codes, clue
+from tufty_lab.domain.rules_player import rules_player
+
+APP = Path(__file__).parent.parent / "badge" / "apps" / "codebreaker"
 
 
 @pytest.mark.parametrize("secret, guess, expected", [

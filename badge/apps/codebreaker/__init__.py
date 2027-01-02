@@ -1,12 +1,13 @@
-# Code breaker for the Tufty 2350 (BadgeOS). Goes in /apps/codebreaker/ on the badge drive.
-# You play, or watch a player from players.py. This file only does buttons, drawing and timing.
+# Code breaker for the Tufty 2350 (BadgeOS). You play, or watch the rules player.
+# This file only does buttons, drawing and timing. badge/build.py adds the game rules from tufty_lab/
+# and makes the folder that goes on the badge.
 # badge, screen, shape, color, font, run and the BUTTON_ names are built in on the badge.
 
 import sys
 sys.path.insert(0, "/system/apps/codebreaker")   # /apps on the USB drive is /system/apps in code
 
-from game import Game, SLOTS, COLOURS, MAX_GUESSES, PLAYING, WON
-from players import rules_player
+from tufty_lab.domain.codebreaker import Game, SLOTS, COLOURS, MAX_GUESSES, PLAYING, WON
+from tufty_lab.domain.rules_player import rules_player
 
 WATCH_DELAY_MS = 1500        # pause between guesses when watching
 ROW_H = 24

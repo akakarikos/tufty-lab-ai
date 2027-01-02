@@ -133,15 +133,9 @@ Compare how agents write the badge code, not only how they run on it:
 
 Measure: problems on the first real run on the badge, review rounds, cost and time, bugs the challenger found that tests missed. Every build gets an entry in `docs/build-log/`.
 
-## Planned repo layout (as the work grows)
+## Repo layout
 
-```
-shared/     agent loop, safeguards, telemetry
-variants/   a_single/  b_plan_run/  c_compete/  d_challenger/  e_router/  f_small_model/
-eval/       baselines, game runner
-results/    runs.jsonl, charts
-docs/       plan, references, build log, ADRs, threat model, calm/
-```
+Four layers in `tufty_lab/`, described in [ADR 004](adr/004-layers.md). Still to add: the agent loop on the badge, charts in `results/`, and a threat model and CALM model in `docs/`.
 
 ## Architecture as code (CALM)
 

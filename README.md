@@ -77,14 +77,26 @@ Find a hidden code of 4 colours out of 6 in at most 8 guesses. Code can score ev
 
 Rules nearly solve the basic game, so AI has to earn its place on harder versions: unreliable clues, and twists explained in words. See the [plan](docs/plan.md).
 
-## Architecture choices
+## Architecture
 
-The separation of logic and hardware is in place. The other three are design decisions for the agent work ahead.
+The code is in four layers, and imports only point downwards. A test enforces it. [ADR 004](docs/adr/004-layers.md) explains the choice and its cost.
 
-- **The agent loop will run on the badge.** The model only decides the next step. The badge holds the goal, runs the tools and enforces the limits.
-- **Logic stays separate from hardware.** Pure functions run under pytest on a laptop, and agent designs can replace them without touching the badge code. See [ADR 001](docs/adr/001-logic-separate-from-hardware.md).
-- **Safeguards sit outside the agents.** Every design gets the same round limit, tool list and rules-only fallback.
+```mermaid
+flowchart TD
+    CLI["eval/: commands"] --> I["infrastructure: Claude API, game log, word lists"]
+    CLI --> E
+    I --> E["evaluation: limits, run loop, scores, reports"]
+    E --> A["agents: designs, prompts, tools"]
+    A --> D["domain: game rules, player without AI"]
+    B["badge/apps: screen and buttons"] --> D
+```
+
 - **Every design gets identical inputs.** All of them play the same list of hidden codes, so differences come from the design and not from luck of the draw.
+- **Safeguards sit outside the agents.** The evaluation layer applies the same call and spending limits to every design.
+- **Designs never call the network.** They hand over a request and wait for the reply, so the same design can run on a laptop or later on the badge.
+- **Logic stays separate from hardware.** See [ADR 001](docs/adr/001-logic-separate-from-hardware.md).
+
+Still to come: running the agent loop on the badge itself.
 
 ## Try it
 
@@ -115,5 +127,5 @@ Add `--game words` to `run.py` for the word game, then compare the two with `pyt
 Install Code breaker on a badge (not yet tried on real hardware):
 
 1. Connect the badge with USB-C and double-tap RESET. A drive named TUFTY appears.
-2. Copy `badge/apps/codebreaker` into `/apps` on the drive.
+2. Run `python badge/build.py` and copy `dist/apps/codebreaker` into `/apps` on the drive.
 3. Eject the drive and reset the badge, then pick the app from the menu.

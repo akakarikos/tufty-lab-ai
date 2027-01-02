@@ -1,51 +1,26 @@
 """The AI designs, played with scripted model replies. No network, no key, no cost."""
-import copy
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT / "eval"))
-import details
-import report
-from harness import MAX_CALLS, Budget, BudgetReached, hidden, play_game, play_rules
+from scripted_model import MODEL, Script, call, guess, reply, verdict
+from tufty_lab.evaluation import details
+from tufty_lab.evaluation.budget import Budget, BudgetReached
+from tufty_lab.evaluation.experiment import hidden
+from tufty_lab.evaluation.match import MAX_CALLS, play_game, play_rules
+from tufty_lab.evaluation.report import report
+from tufty_lab.evaluation.scoring import checks, ignored_clues
+from tufty_lab.infrastructure.games import load_games
 
-MODEL = "claude-haiku-5-5"
+ROOT = Path(__file__).parent.parent
+GAMES = load_games()
+CODES = GAMES["codes"]
 SECRET = (1, 2, 3, 4)
 
 
-class Script:
-    """Stands in for the API: returns the scripted replies and keeps the requests."""
-
-    def __init__(self, *replies):
-        self.replies, self.requests = list(replies), []
-
-    def __call__(self, request):
-        self.requests.append(copy.deepcopy(request))
-        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
-
-
-def reply(*content, stop):
-    return {"content": list(content), "stop_reason": stop, "usage": {"input_tokens": 1000, "output_tokens": 200}}
-
-
-def call(name, **arguments):
-    return reply({"type": "thinking", "thinking": "", "signature": "s"},
-                 {"type": "tool_use", "id": "t1", "name": name, "input": arguments}, stop="tool_use")
-
-
-def guess(*code):
-    return call("make_guess", code=list(code))
-
-
-def verdict(fits, problem=""):
-    return reply({"type": "text", "text": json.dumps({"problem": problem, "fits": fits})}, stop="end_turn")
-
-
 def play(design, script, budget=1.0):
-    return play_game(design, SECRET, script, MODEL, "low", Budget(budget))
+    return play_game(design, SECRET, script, MODEL, "low", Budget(budget), CODES)
 
 
 def last_message(script):
@@ -167,7 +142,7 @@ def test_gate_objects_like_the_challenger_but_without_a_model_call():
 def test_checking_tool_is_free_and_names_the_problem():
     script = Script(guess(1, 1, 2, 2), call("check_guess", code=[6, 6, 6, 6]), guess(1, 2, 3, 4))
     rec = play("A-check", script)
-    assert rec["won"] and len(rec["guesses"]) == 2 and report.checks(rec) == 1
+    assert rec["won"] and len(rec["guesses"]) == 2 and checks(rec) == 1
     assert "guess 1 would have scored 0 right place, 0 wrong place, but scored 1 right place, 1 wrong place" in last_message(script)
     plain = Script(guess(1, 2, 3, 4))
     play("A", plain)
@@ -175,33 +150,33 @@ def test_checking_tool_is_free_and_names_the_problem():
 
 
 def test_hidden_are_stable_and_distinct():
-    assert hidden(5) == hidden(50)[:5] and len(set(hidden(50))) == 50
+    assert hidden(5, CODES) == hidden(50, CODES)[:5] and len(set(hidden(50, CODES))) == 50
 
 
 def test_report_pairs_games_and_skips_planned_guesses():
-    records = [play_rules(s) for s in hidden(20)]
-    for secret in hidden(20):
-        records.append(play_game("A", secret, Script(guess(*secret)), MODEL, "low", Budget(1)))
+    records = [play_rules(s, CODES) for s in hidden(20, CODES)]
+    for secret in hidden(20, CODES):
+        records.append(play_game("A", secret, Script(guess(*secret)), MODEL, "low", Budget(1), CODES))
         records.append(play_game("D", secret, Script(guess(6, 5, 6, 5), guess(*secret), verdict(True)), MODEL, "low", Budget(1)))
-    text = report.report(records)
+    text = report(records)
     assert "| D | low | 20 | 100% | 2.00 | +1.00 (+1.00 to +1.00), 20 pairs |" in text
-    few = [r for r in records if tuple(r["secret"]) in hidden(5)]
-    assert "| D | low | 5 | 100% | 2.00 | +1.00, too few games |" in report.report(few)
-    assert "| A | low | 20 | 100% | 1.00 | -1.00 (-1.00 to -1.00), 20 pairs |" in report.report(records, against="D")
+    few = [r for r in records if tuple(r["secret"]) in hidden(5, CODES)]
+    assert "| D | low | 5 | 100% | 2.00 | +1.00, too few games |" in report(few)
+    assert "| A | low | 20 | 100% | 1.00 | -1.00 (-1.00 to -1.00), 20 pairs |" in report(records, against="D")
     planned = play("B", Script(call("plan_guesses", guesses=[[6, 6, 6, 6]] * 5), guess(6, 6, 6, 5)))
-    assert report.ignored_clues([planned]) == 1.0      # only the final guess counts
+    assert ignored_clues([planned]) == 1.0      # only the final guess counts
 
 
 def test_details_judges_the_challenger_and_the_revision():
     rec = play("D", Script(guess(1, 1, 2, 2),
                            guess(6, 6, 6, 6), verdict(False, "x"), guess(6, 6, 6, 6),   # right, not listened to
                            guess(1, 2, 3, 4), verdict(True)))
-    assert details.replay_matches(rec)
-    assert list(details.reviews(rec)) == [(True, False, True, False), (False, True, True, True)]
+    assert details.replay_matches(rec, GAMES)
+    assert list(details.reviews(rec, GAMES)) == [(True, False, True, False), (False, True, True, True)]
     gated = play("A-gate", Script(guess(1, 1, 2, 2), guess(6, 6, 6, 6), guess(1, 2, 3, 4)))
-    assert list(details.reviews(gated)) == [(True, False, False, True)]
+    assert list(details.reviews(gated, GAMES)) == [(True, False, False, True)]
 
 
 def test_published_log_matches_the_rules():
     log = ROOT / "results" / "runs.jsonl"
-    assert all(details.replay_matches(json.loads(line)) for line in log.open())
+    assert all(details.replay_matches(json.loads(line), GAMES) for line in log.open())

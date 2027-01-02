@@ -4,62 +4,21 @@ The limits live here, outside the designs, so every design runs under the same o
 """
 import json
 import random
-import sys
-import threading
 import time
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "badge" / "apps" / "codebreaker"))
-from designs import DESIGNS, CodeBreaker, Seat
-from game import all_codes
-from wordgame import ANSWERS, Words
+from ..agents.designs import DESIGNS
+from ..agents.seat import Seat
+from .budget import cost
 
 MAX_CALLS = 40               # model calls per game; hitting it is a loss
 LOG_VERSION = 1              # raise this when prompts, limits or the log change: old games are not reused
 
-# The games the designs can play, each with everything that can be hidden in it.
-GAMES = {"codes": CodeBreaker, "words": Words}
-SECRETS = {"codes": all_codes(), "words": ANSWERS}
 
-# Dollars per million tokens (input, output), first-party API prices, checked December 2026.
-PRICES = {
-    "claude-opus-5-6": (4.00, 20.00),
-    "claude-sonnet-5-6": (2.00, 10.00),
-    "claude-haiku-5-5": (0.10, 0.50),
-}
+class ModelUnavailable(Exception):
+    """`ask` raises this when a call failed but may work later. The game is not logged."""
 
 
-class BudgetReached(Exception):
-    """The run's spending limit was reached. The game is not logged."""
-
-
-class Budget:
-    def __init__(self, limit):
-        self.limit, self.spent, self.lock = limit, 0.0, threading.Lock()
-
-    def check(self):
-        with self.lock:
-            if self.spent >= self.limit:
-                raise BudgetReached()
-
-    def add(self, usd):
-        with self.lock:
-            self.spent += usd
-
-
-def hidden(count, game="codes", seed=2026):
-    """The same list for every design: a shorter list is the start of a longer one."""
-    secrets = list(SECRETS[game])
-    random.Random(seed).shuffle(secrets)
-    return secrets[:count]
-
-
-def cost(model, usage):
-    price_in, price_out = PRICES[model]
-    return (usage["input_tokens"] * price_in + usage["output_tokens"] * price_out) / 1e6
-
-
-def play_game(design, secret, ask, model, effort, budget, spec=CodeBreaker):
+def play_game(design, secret, ask, model, effort, budget, spec):
     """Play one game. `ask(request)` returns the API reply as a dict.
 
     Problems caused by the model count as a loss, with the reason in `end`. Network and API
@@ -100,7 +59,7 @@ def play_game(design, secret, ask, model, effort, budget, spec=CodeBreaker):
                   informed=seat.informed, invalid=seat.invalid, nudges=seat.nudges, objections=seat.objections)
 
 
-def play_rules(secret, spec=CodeBreaker):
+def play_rules(secret, spec):
     """Z: the no-AI player. Guesses any possible secret that fits every clue."""
     game = spec.new_game(secret)
     rng = random.Random(str(secret))
